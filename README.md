@@ -1,7 +1,7 @@
 # Fireball Test DAQ — macOS Setup & Operator Guide
 
-Data acquisition and split-screen terminal logging software for the **NUNI Bread Toaster Fireball Test**.
-*(The Raspberry Pi Pico 2 is already flashed with the firmware—teammates do not need Arduino IDE or microcontroller tools.)*
+Data acquisition and split-screen terminal logging software for the **NUNI Fireball Test**.
+*(The Raspberry Pi Pico 2 is already flashed with the firmware.)*
 
 ---
 
