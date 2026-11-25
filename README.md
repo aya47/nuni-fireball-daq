@@ -1,0 +1,69 @@
+# Fireball Test DAQ — macOS Setup & Operator Guide
+
+Data acquisition and split-screen terminal logging software for the **NUNI Bread Toaster Fireball Test**.
+*(The Raspberry Pi Pico 2 is already flashed with the firmware—teammates do not need Arduino IDE or microcontroller tools.)*
+
+---
+
+## 1. First-Time Mac Laptop Setup
+
+### Prerequisites
+* **macOS** with **Python 3.9+** and **Git** installed.
+* **USB Data Cable** (micro-USB on the Raspberry Pi Pico 2 end to USB-C/USB-A on your Mac).
+
+### Installation Steps
+Open **Terminal** on your Mac and run these commands one at a time:
+
+1. Clone the repository:
+   `mkdir -p ~/Projects && cd ~/Projects && git clone https://github.com/aya47/nuni-fireball-daq.git`
+2. Open the host folder and create a virtual environment:
+   `cd ~/Projects/nuni-fireball-daq/host && python3 -m venv .venv && source .venv/bin/activate`
+3. Install dependencies:
+   `pip install pyserial matplotlib`
+
+---
+
+## 2. Operator Guide
+
+### A. Launch the System
+1. **Close Other Serial Apps:** Ensure Arduino IDE Serial Monitor (or any other serial tool) is completely closed so the USB port is free.
+2. **Connect Hardware:** Plug the pre-flashed **Raspberry Pi Pico 2** into your Mac using the USB data cable.
+3. **Maximize Terminal:** Open **Terminal** and widen the window (at least 60 columns wide) so both split-screen panels fit cleanly.
+4. **Start the Logger:**
+   `cd ~/Projects/nuni-fireball-daq/host && source .venv/bin/activate && python fireball_logger.py`
+   *(If auto-detection fails, pass the port manually: `python fireball_logger.py /dev/cu.usbmodemXXXX`.)*
+5. **Verify `STANDBY` Mode:**
+   * The **Left Panel** streams live readings every second: **Current (A)**, **Power (VA)**, **TC Temp (°C)**, **CJ Temp (°C)**, and **Fault** status.
+   * **Pre-Test Safety Check:** Before turning on the heater DPST switch, confirm:
+     * `Current` reads **`~0.000 A`**
+     * `TC Temp` reads room temperature (**`~20–25 °C`**)
+     * `Fault` reads **`0`** (`1` = thermocouple open/out-of-range fault; `2` = ADE7953 current sensor I2C error; `3` = both)
+
+---
+
+### B. Run a Test Session
+* **Start Recording (`S`):**
+  1. Type **`S`** and press **Return**.
+  2. At the **`CSV Name >`** prompt, type a descriptive filename (e.g., `Stage1_Trial1`) and press **Return** (or leave blank for a default timestamped name).
+  3. Recording starts immediately upon pressing **Return** on the filename. Data flushes row-by-row to `host/test_logs/<filename>.csv`. *(Press **`Esc`** to cancel back to command mode if you hit `S` by mistake.)*
+* **Log Live Events / Markers (`M`):**
+  * Type **`M`** + **Return** to stamp an automatic sequential marker (`MARKER_1`, `MARKER_2`, etc.) onto the next CSV row.
+  * Or type **`M <note>`** + **Return** (e.g., `M DPST_ON`, `M SMOKE_START`, `M TCO_TRIP`) to stamp a custom label.
+* **End Test & Auto-Generate Plot (`E`):**
+  1. After switching off heater power, type **`E`** and press **Return**.
+  2. The logger closes and finalizes the `.csv` file, prints a session summary (duration, peak current, peak TC temperature) in the right-hand **Session Log**, automatically saves **`<filename>_temp_vs_time.png`** in `host/test_logs/`, and returns to **`STANDBY`**.
+
+---
+
+### C. Close the System Safely
+1. **Stop Active Recording:** If `Mode` in the top-right panel shows `RECORDING`, type **`E`** + **Return** first so the final CSV data and temperature plot are saved.
+2. **Quit the Software (`Q`):** When in `STANDBY`, type **`Q`** and press **Return** to close the serial port and exit cleanly to your Terminal prompt.
+3. **Disconnect Hardware:** Confirm the **120 VAC DPST switch is OFF**, then unplug the USB cable from your Mac.
+
+---
+
+## 3. Safety Thresholds & Troubleshooting
+
+* **Automated Alarms:** The logger triggers a terminal alert if **Current `>= 4.5 A`** (approaching the 5 A circuit fuse limit) or **TC Temp `>= 450 °C`** (approaching the 500 °C probe rating).
+* **`No serial port found`:** Unplug and re-plug the Pico 2 USB cable, confirm you are using a data-capable USB cable (not charge-only), and verify no other program has the serial port open.
+* **Non-Zero `Fault` Code:** Do not energize the heater circuit until `Fault` reads `0`. Inspect the MAX31856 thermocouple screw terminals (`Fault: 1`) or ADE7953 SDA/SCL/3V3 wiring (`Fault: 2`).
